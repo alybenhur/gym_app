@@ -1,0 +1,54 @@
+name: gym_app
+description: "App del gimnasio: membresías, rutinas y catálogo de ejercicios."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.7
+
+dependencies:
+  dio: ^5.11.1
+  file_picker: ^13.6.0
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.3.2
+  flutter_secure_storage: ^11.2.0
+  go_router: ^17.5.0
+  google_fonts: ^8.2.1
+  mobile_scanner: ^7.5.0
+  qr_flutter: ^4.1.0
+  video_player: ^2.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/emblema.png
+    - assets/brand/insignia.png
+    - assets/brand/logo_horizontal.png
+    - assets/brand/splash.jpg
+    - assets/brand/fondo.jpg
+
+# Íconos de la app. Para regenerarlos tras cambiar las imágenes de la marca
+# (assets/brand/fuente/):
+#   python tool/brand/build_masters.py
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/brand/icon_1024.png"
+  android: true
+  adaptive_icon_background: "#111111"
+  adaptive_icon_foreground: "assets/brand/icon_foreground_1024.png"
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/brand/icon_1024.png"
+    background_color: "#111111"
+    theme_color: "#D9272E"
