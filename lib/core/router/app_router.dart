@@ -22,6 +22,9 @@ import '../../features/payments/presentation/cash_desk_page.dart';
 import '../../features/payments/presentation/my_membership_page.dart';
 import '../../features/payments/presentation/new_payment_page.dart';
 import '../../features/payments/presentation/plans_admin_page.dart';
+import '../../features/profile/presentation/profile_wizard_page.dart';
+import '../../features/routines/presentation/my_routines_page.dart';
+import '../../shared/widgets/client_backdrop.dart';
 
 abstract final class Routes {
   static const splash = '/splash';
@@ -38,6 +41,8 @@ abstract final class Routes {
   static const plans = '/plans';
   static const clients = '/clients';
   static const exercises = '/exercises';
+  static const routines = '/routines';
+  static const profile = '/profile';
 
   /// Rutas solo para recepción y administración.
   static const staffOnly = [scan, todayCheckIns, payments, clients];
@@ -82,11 +87,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashPage()),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginPage()),
       GoRoute(path: Routes.register, builder: (_, _) => const RegisterPage()),
-      GoRoute(path: Routes.home, builder: (_, _) => const HomePage()),
-      GoRoute(path: Routes.myQr, builder: (_, _) => const MyQrPage()),
+      // Pantallas del cliente: llevan el fondo de la marca (ClientBackdrop).
+      GoRoute(
+        path: Routes.home,
+        builder: (_, _) => const ClientBackdrop(child: HomePage()),
+      ),
+      GoRoute(
+        path: Routes.routines,
+        builder: (_, _) => const ClientBackdrop(child: MyRoutinesPage()),
+      ),
+      GoRoute(
+        path: Routes.profile,
+        builder: (_, _) => const ClientBackdrop(child: ProfileWizardPage()),
+      ),
+      GoRoute(
+        path: Routes.myQr,
+        builder: (_, _) => const ClientBackdrop(child: MyQrPage()),
+      ),
       GoRoute(
         path: Routes.membership,
-        builder: (_, _) => const MyMembershipPage(),
+        builder: (_, _) => const ClientBackdrop(child: MyMembershipPage()),
       ),
       GoRoute(
         path: Routes.scan,
@@ -124,20 +144,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.exercises,
-        builder: (_, _) => const CatalogPage(),
+        builder: (_, _) => const ClientBackdrop(child: CatalogPage()),
         routes: [
           GoRoute(
             path: 'group/:group',
-            builder: (_, state) => ExerciseListPage(
-              group:
-                  MuscleGroup.parse(state.pathParameters['group']) ??
-                  MuscleGroup.chest,
+            builder: (_, state) => ClientBackdrop(
+              child: ExerciseListPage(
+                group:
+                    MuscleGroup.parse(state.pathParameters['group']) ??
+                    MuscleGroup.chest,
+              ),
             ),
           ),
           GoRoute(
             path: ':id',
-            builder: (_, state) =>
-                ExerciseDetailPage(exerciseId: state.pathParameters['id']!),
+            builder: (_, state) => ClientBackdrop(
+              child: ExerciseDetailPage(
+                exerciseId: state.pathParameters['id']!,
+              ),
+            ),
           ),
         ],
       ),

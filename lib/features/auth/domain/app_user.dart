@@ -1,3 +1,5 @@
+import '../../profile/domain/physical_profile.dart';
+
 enum UserRole {
   client('Cliente', 'CLIENT'),
   reception('Recepción', 'RECEPTION'),
@@ -52,6 +54,7 @@ class AppUser {
     required this.lastName,
     this.phone,
     this.membership = const Membership(),
+    this.profile = const PhysicalProfile(),
     this.blocked = false,
     this.createdAt,
   });
@@ -63,6 +66,7 @@ class AppUser {
   final String lastName;
   final String? phone;
   final Membership membership;
+  final PhysicalProfile profile;
 
   /// Cuenta bloqueada por el administrador.
   final bool blocked;
@@ -84,6 +88,7 @@ class AppUser {
     membership: Membership.fromJson(
       json['membership'] as Map<String, dynamic>?,
     ),
+    profile: PhysicalProfile.fromJson(json['profile'] as Map<String, dynamic>?),
     blocked: json['status'] == 'BLOCKED',
     createdAt: json['createdAt'] is String
         ? DateTime.tryParse(json['createdAt'] as String)?.toLocal()

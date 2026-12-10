@@ -35,6 +35,7 @@ flutter:
     - assets/brand/logo_horizontal.png
     - assets/brand/splash.jpg
     - assets/brand/fondo.jpg
+    - assets/brand/fondo_cliente.jpg
 
 # Íconos de la app. Para regenerarlos tras cambiar las imágenes de la marca
 # (assets/brand/fuente/):

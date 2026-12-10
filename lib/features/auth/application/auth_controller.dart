@@ -34,6 +34,11 @@ class AuthController extends AsyncNotifier<AppUser?> {
     state = AsyncData(user);
   }
 
+  /// El servidor devolvió el usuario actualizado (por ejemplo, tras guardar el perfil).
+  void setUser(AppUser user) {
+    if (state.value != null) state = AsyncData(user);
+  }
+
   /// Vuelve a leer el usuario del servidor (membresía actualizada).
   /// Si falla, se conserva lo que había.
   Future<void> refreshUser() async {
