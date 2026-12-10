@@ -26,6 +26,7 @@ import '../../features/profile/presentation/profile_wizard_page.dart';
 import '../../features/routines/presentation/my_routines_page.dart';
 import '../../features/routines/presentation/routine_detail_page.dart';
 import '../../features/routines/presentation/routine_editor_page.dart';
+import '../../features/workout/presentation/workout_page.dart';
 import '../../shared/widgets/client_backdrop.dart';
 
 abstract final class Routes {
@@ -47,6 +48,7 @@ abstract final class Routes {
   static const newRoutine = '/routines/new';
   static String routine(String id) => '/routines/$id';
   static String editRoutine(String id) => '/routines/$id/edit';
+  static String workout(String id) => '/routines/$id/workout';
   static const profile = '/profile';
 
   /// Rutas solo para recepción y administración.
@@ -112,6 +114,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               child: RoutineDetailPage(routineId: state.pathParameters['id']!),
             ),
             routes: [
+              // Modo entrenamiento: fondo negro liso para concentrarse.
+              GoRoute(
+                path: 'workout',
+                builder: (_, state) =>
+                    WorkoutPage(routineId: state.pathParameters['id']!),
+              ),
               GoRoute(
                 path: 'edit',
                 builder: (_, state) => ClientBackdrop(

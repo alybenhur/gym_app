@@ -1,0 +1,180 @@
+import '../../routines/domain/routine_models.dart';
+
+/// Una serie registrada (lo que se guarda en el servidor).
+class SetLog {
+  const SetLog({this.reps, this.weightKg, this.durationSec, this.done = false});
+
+  final int? reps;
+  final double? weightKg;
+  final int? durationSec;
+  final bool done;
+
+  factory SetLog.fromJson(Map<String, dynamic> json) => SetLog(
+    reps: (json['reps'] as num?)?.toInt(),
+    weightKg: (json['weightKg'] as num?)?.toDouble(),
+    durationSec: (json['durationSec'] as num?)?.toInt(),
+    done: json['done'] == true,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'reps': ?reps,
+    'weightKg': ?weightKg,
+    'durationSec': ?durationSec,
+    'done': done,
+  };
+}
+
+class EntryLog {
+  const EntryLog({
+    required this.exerciseId,
+    this.exerciseName = '',
+    this.sets = const [],
+  });
+
+  final String exerciseId;
+  final String exerciseName;
+  final List<SetLog> sets;
+
+  factory EntryLog.fromJson(Map<String, dynamic> json) => EntryLog(
+    exerciseId: json['exerciseId'] as String,
+    exerciseName: json['exerciseName'] as String? ?? '',
+    sets: [
+      for (final s in (json['sets'] as List? ?? const []))
+        SetLog.fromJson(s as Map<String, dynamic>),
+    ],
+  );
+
+  Map<String, dynamic> toJson() => {
+    'exerciseId': exerciseId,
+    'sets': sets.map((s) => s.toJson()).toList(),
+  };
+}
+
+/// Sesión terminada, tal como la devuelve el servidor.
+class WorkoutLog {
+  const WorkoutLog({
+    required this.id,
+    this.routineId,
+    this.routineName,
+    required this.durationMin,
+    this.perceivedEffort,
+    required this.completedSets,
+    required this.totalSets,
+    this.entries = const [],
+  });
+
+  final String id;
+  final String? routineId;
+  final String? routineName;
+  final int durationMin;
+  final int? perceivedEffort;
+  final int completedSets;
+  final int totalSets;
+  final List<EntryLog> entries;
+
+  factory WorkoutLog.fromJson(Map<String, dynamic> json) => WorkoutLog(
+    id: json['id'] as String,
+    routineId: json['routineId'] as String?,
+    routineName: json['routineName'] as String?,
+    durationMin: (json['durationMin'] as num).toInt(),
+    perceivedEffort: (json['perceivedEffort'] as num?)?.toInt(),
+    completedSets: (json['completedSets'] as num).toInt(),
+    totalSets: (json['totalSets'] as num).toInt(),
+    entries: [
+      for (final e in (json['entries'] as List? ?? const []))
+        EntryLog.fromJson(e as Map<String, dynamic>),
+    ],
+  );
+
+  EntryLog? entryFor(String exerciseId) =>
+      entries.where((e) => e.exerciseId == exerciseId).firstOrNull;
+}
+
+/// Serie en curso dentro del modo entrenamiento.
+class SetDraft {
+  SetDraft({this.reps, this.weightKg, this.durationSec, this.done = false});
+
+  int? reps;
+  double? weightKg;
+  int? durationSec;
+  bool done;
+
+  SetLog toLog() => SetLog(
+    reps: reps,
+    weightKg: weightKg,
+    durationSec: durationSec,
+    done: done,
+  );
+}
+
+/// Ejercicio en curso: la prescripción y las series que se van marcando.
+class ExerciseDraft {
+  ExerciseDraft(this.item, this.sets);
+
+  final RoutineItem item;
+  final List<SetDraft> sets;
+
+  ItemPrescription get prescription => item.prescription;
+  bool get byTime => prescription.byTime;
+  int get doneCount => sets.where((s) => s.done).length;
+  bool get finished => sets.every((s) => s.done);
+
+  /// Series según la prescripción, con lo de la última vez precargado:
+  /// mismas repeticiones y peso por número de serie (o el último conocido).
+  factory ExerciseDraft.fromRoutine(RoutineItem item, EntryLog? last) {
+    final p = item.prescription;
+    final previous = last?.sets ?? const <SetLog>[];
+    double? lastWeight;
+    return ExerciseDraft(item, [
+      for (var i = 0; i < p.sets; i++)
+        () {
+          final prev = i < previous.length ? previous[i] : null;
+          lastWeight =
+              prev?.weightKg ?? lastWeight ?? previous.lastOrNull?.weightKg;
+          return SetDraft(
+            reps: p.byTime ? null : (prev?.reps ?? p.repsMax),
+            weightKg: p.byTime ? null : lastWeight,
+            durationSec: p.byTime ? (prev?.durationSec ?? p.durationSec) : null,
+          );
+        }(),
+    ]);
+  }
+
+  EntryLog toLog() => EntryLog(
+    exerciseId: item.exerciseId,
+    sets: sets.map((s) => s.toLog()).toList(),
+  );
+}
+
+/// Toda la sesión: arma los ejercicios desde la rutina (sin los bloqueados).
+class WorkoutSession {
+  WorkoutSession(this.routine, this.exercises, this.startedAt);
+
+  final RoutineDetail routine;
+  final List<ExerciseDraft> exercises;
+  final DateTime startedAt;
+
+  factory WorkoutSession.start(
+    RoutineDetail routine,
+    WorkoutLog? last,
+    DateTime now,
+  ) => WorkoutSession(routine, [
+    for (final i in routine.items)
+      if (i.exercise != null && !i.prescription.blocked)
+        ExerciseDraft.fromRoutine(i, last?.entryFor(i.exerciseId)),
+  ], now);
+
+  int get totalSets => exercises.fold(0, (n, e) => n + e.sets.length);
+  int get doneSets => exercises.fold(0, (n, e) => n + e.doneCount);
+
+  Map<String, dynamic> toJson({
+    required DateTime finishedAt,
+    int? perceivedEffort,
+  }) => {
+    'routineId': routine.id,
+    'startedAt': startedAt.toUtc().toIso8601String(),
+    'finishedAt': finishedAt.toUtc().toIso8601String(),
+    'perceivedEffort': ?perceivedEffort,
+    'entries': exercises.map((e) => e.toLog().toJson()).toList(),
+  };
+}

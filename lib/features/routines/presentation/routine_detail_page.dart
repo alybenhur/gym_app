@@ -59,6 +59,15 @@ class _RoutineDetailPageState extends ConsumerState<RoutineDetailPage> {
     }
   }
 
+  Future<void> _start() async {
+    final saved = await context.push<bool>(Routes.workout(widget.routineId));
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Entrenamiento guardado')));
+    }
+  }
+
   Future<void> _edit() async {
     final changed = await context.push<bool>(
       Routes.editRoutine(widget.routineId),
@@ -121,6 +130,22 @@ class _RoutineDetailPageState extends ConsumerState<RoutineDetailPage> {
           ],
         ],
       ),
+      bottomNavigationBar: r == null || r.items.every((i) => i.exercise == null)
+          ? null
+          : ColoredBox(
+              color: const Color(0xF20B0C0E),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: FilledButton.icon(
+                    key: const Key('routine.start'),
+                    onPressed: _busy ? null : _start,
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('Empezar entrenamiento'),
+                  ),
+                ),
+              ),
+            ),
       body: SafeArea(
         child: r == null
             ? Center(

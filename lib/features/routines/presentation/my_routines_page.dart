@@ -120,12 +120,14 @@ class _RoutineCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        Text(
-                          '${r.exerciseCount} '
-                          '${r.exerciseCount == 1 ? 'ejercicio' : 'ejercicios'}'
-                          ' · ≈ ${r.estimatedTotalMin} min',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                        Flexible(
+                          child: Text(
+                            '${r.exerciseCount} '
+                            '${r.exerciseCount == 1 ? 'ejercicio' : 'ejercicios'}'
+                            ' · ≈ ${r.estimatedTotalMin} min',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
                         if (!r.fitsTime) ...[
