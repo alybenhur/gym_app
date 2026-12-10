@@ -24,6 +24,8 @@ import '../../features/payments/presentation/new_payment_page.dart';
 import '../../features/payments/presentation/plans_admin_page.dart';
 import '../../features/profile/presentation/profile_wizard_page.dart';
 import '../../features/routines/presentation/my_routines_page.dart';
+import '../../features/routines/presentation/routine_detail_page.dart';
+import '../../features/routines/presentation/routine_editor_page.dart';
 import '../../shared/widgets/client_backdrop.dart';
 
 abstract final class Routes {
@@ -42,6 +44,9 @@ abstract final class Routes {
   static const clients = '/clients';
   static const exercises = '/exercises';
   static const routines = '/routines';
+  static const newRoutine = '/routines/new';
+  static String routine(String id) => '/routines/$id';
+  static String editRoutine(String id) => '/routines/$id/edit';
   static const profile = '/profile';
 
   /// Rutas solo para recepción y administración.
@@ -95,6 +100,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.routines,
         builder: (_, _) => const ClientBackdrop(child: MyRoutinesPage()),
+        routes: [
+          // "new" va antes de ":id" para que no se tome como un id.
+          GoRoute(
+            path: 'new',
+            builder: (_, _) => const ClientBackdrop(child: RoutineEditorPage()),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (_, state) => ClientBackdrop(
+              child: RoutineDetailPage(routineId: state.pathParameters['id']!),
+            ),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, state) => ClientBackdrop(
+                  child: RoutineEditorPage(
+                    routineId: state.pathParameters['id']!,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: Routes.profile,

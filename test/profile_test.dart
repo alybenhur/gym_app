@@ -7,8 +7,10 @@ import 'package:gym_app/features/auth/data/auth_repository.dart';
 import 'package:gym_app/features/auth/domain/app_user.dart';
 import 'package:gym_app/features/profile/data/profile_repository.dart';
 import 'package:gym_app/features/profile/domain/physical_profile.dart';
+import 'package:gym_app/features/routines/data/routines_repository.dart';
 
 import 'app_flow_test.dart' show FakeAuthRepository;
+import 'routines_test.dart' show FakeRoutinesRepository;
 
 const client = AppUser(
   id: 'c1',
@@ -99,6 +101,9 @@ void main() {
             FakeAuthRepository()..saved = client,
           ),
           profileRepositoryProvider.overrideWithValue(profiles),
+          routinesRepositoryProvider.overrideWithValue(
+            FakeRoutinesRepository(),
+          ),
         ],
         child: const GymApp(),
       ),
@@ -168,10 +173,10 @@ void main() {
       'daysPerWeek': 3,
       'minutesPerSession': 60,
     });
-    // De vuelta en Mis rutinas, con el resumen del perfil.
+    // De vuelta en Mis rutinas, con el resumen del perfil y sin rutinas aún.
     expect(find.text('Tu perfil'), findsOneWidget);
-    expect(find.text('Ganar músculo'), findsOneWidget);
-    expect(find.textContaining('IMC 23,0'), findsOneWidget);
-    expect(find.text('Rodilla'), findsOneWidget);
+    expect(find.textContaining('Ganar músculo'), findsOneWidget);
+    expect(find.textContaining('Cuidado: Rodilla'), findsOneWidget);
+    expect(find.text('Arma tu primera rutina'), findsOneWidget);
   });
 }
