@@ -29,7 +29,12 @@ class RoutineEditorPage extends ConsumerStatefulWidget {
 
 class _RoutineEditorPageState extends ConsumerState<RoutineEditorPage> {
   final _name = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _scroll = ScrollController();
   final _notes = TextEditingController();
+
+  /// Se muestra al intentar guardar sin nombre.
+  String? _nameError;
   final Set<int> _days = {};
   List<DraftItem> _items = [];
 
@@ -56,6 +61,8 @@ class _RoutineEditorPageState extends ConsumerState<RoutineEditorPage> {
   void dispose() {
     _debounce?.cancel();
     _name.dispose();
+    _nameFocus.dispose();
+    _scroll.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -175,6 +182,19 @@ class _RoutineEditorPageState extends ConsumerState<RoutineEditorPage> {
 
   Future<void> _save() async {
     if (_saving) return;
+    // Falta el nombre: se dice en el campo y se lleva al usuario hasta él.
+    if (_name.text.trim().isEmpty) {
+      setState(() => _nameError = 'El nombre es obligatorio');
+      if (_scroll.hasClients) {
+        await _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+      _nameFocus.requestFocus();
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -215,12 +235,9 @@ class _RoutineEditorPageState extends ConsumerState<RoutineEditorPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // El nombre no bloquea el botón: si falta, al tocarlo se avisa.
     final canSave =
-        _name.text.trim().isNotEmpty &&
-        _items.isNotEmpty &&
-        !_saving &&
-        !_calculating &&
-        _planError == null;
+        _items.isNotEmpty && !_saving && !_calculating && _planError == null;
 
     return Scaffold(
       appBar: AppBar(title: Text(_editing ? 'Editar rutina' : 'Nueva rutina')),
@@ -228,6 +245,7 @@ class _RoutineEditorPageState extends ConsumerState<RoutineEditorPage> {
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               child: ReorderableListView.builder(
+                scrollController: _scroll,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 buildDefaultDragHandles: false,
                 header: _header(theme),
@@ -293,11 +311,31 @@ class _RoutineEditorPageState extends ConsumerState<RoutineEditorPage> {
       TextField(
         key: const Key('routine.name'),
         controller: _name,
+        focusNode: _nameFocus,
+        // Al escribir el nombre desaparece el aviso de obligatorio.
+        onChanged: (v) {
+          if (_nameError != null && v.trim().isNotEmpty) {
+            setState(() => _nameError = null);
+          }
+        },
         maxLength: 60,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(
-          labelText: 'Nombre de la rutina',
+        decoration: InputDecoration(
+          // Campo obligatorio: asterisco rojo en la etiqueta y aviso debajo.
+          label: const Text.rich(
+            TextSpan(
+              text: 'Nombre de la rutina',
+              children: [
+                TextSpan(
+                  text: ' *',
+                  style: TextStyle(color: AppColors.red),
+                ),
+              ],
+            ),
+          ),
           hintText: 'Ej.: Torso, Pierna, Full body',
+          helperText: 'Obligatorio',
+          errorText: _nameError,
         ),
       ),
       const SizedBox(height: 4),

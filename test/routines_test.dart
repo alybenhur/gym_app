@@ -180,7 +180,9 @@ void main() {
     expect(find.text('Arma tu primera rutina'), findsOneWidget);
     await tap(tester, find.text('Crear rutina'));
 
-    // Guardar no se activa sin nombre ni ejercicios.
+    // El nombre está marcado como obligatorio.
+    expect(find.text('Obligatorio'), findsOneWidget);
+    // Guardar no se activa sin ejercicios.
     final save = find.widgetWithText(FilledButton, 'Guardar rutina');
     expect(tester.widget<FilledButton>(save).onPressed, isNull);
 
@@ -188,8 +190,16 @@ void main() {
     await tap(tester, find.byKey(const Key('routine.day.1')));
     await tap(tester, find.byKey(const Key('routine.add')));
 
-    // Selector: elige dos ejercicios.
+    // Selector: filtrar por categoría cambia la lista y la categoría marcada.
     expect(find.text('Agregar ejercicios'), findsWidgets);
+    await tap(tester, find.widgetWithText(ChoiceChip, 'Pecho'));
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Pecho'))
+          .selected,
+      isTrue,
+    );
+    // Elige dos ejercicios.
     await tap(tester, find.text(squat.name));
     await tap(tester, find.text(press.name));
     await tap(tester, find.text('Agregar 2 ejercicios'));
@@ -222,6 +232,17 @@ void main() {
     });
     expect(find.text('4 × 8–12'), findsOneWidget);
     expect(find.text('Ajustado'), findsOneWidget);
+
+    // Sin nombre: el botón responde y avisa en el campo, sin guardar.
+    await tester.enterText(find.byKey(const Key('routine.name')), '');
+    await tester.pump();
+    await tap(tester, save);
+    expect(routines.created, isNull);
+    expect(find.text('El nombre es obligatorio'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('routine.name')), 'Pierna');
+    // El aviso se desvanece con una animación corta.
+    await tester.pumpAndSettle();
+    expect(find.text('El nombre es obligatorio'), findsNothing);
 
     await tap(tester, save);
     expect(routines.created, {

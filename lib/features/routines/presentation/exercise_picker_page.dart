@@ -35,7 +35,11 @@ class _ExercisePickerPageState extends ConsumerState<ExercisePickerPage> {
   Future<List<ExerciseSummary>> _load() =>
       ref.read(exercisesRepositoryProvider).list(group: _group, query: _query);
 
-  void _reload() => setState(() => _results = _load());
+  // Con llaves: la forma corta `() => _results = _load()` devuelve un Future
+  // y Flutter cancela el setState (la lista y la categoría no se actualizaban).
+  void _reload() => setState(() {
+    _results = _load();
+  });
 
   @override
   void dispose() {
