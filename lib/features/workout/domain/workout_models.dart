@@ -56,6 +56,8 @@ class WorkoutLog {
     required this.id,
     this.routineId,
     this.routineName,
+    this.startedAt,
+    this.finishedAt,
     required this.durationMin,
     this.perceivedEffort,
     required this.completedSets,
@@ -66,6 +68,8 @@ class WorkoutLog {
   final String id;
   final String? routineId;
   final String? routineName;
+  final DateTime? startedAt;
+  final DateTime? finishedAt;
   final int durationMin;
   final int? perceivedEffort;
   final int completedSets;
@@ -76,6 +80,8 @@ class WorkoutLog {
     id: json['id'] as String,
     routineId: json['routineId'] as String?,
     routineName: json['routineName'] as String?,
+    startedAt: _date(json['startedAt']),
+    finishedAt: _date(json['finishedAt']),
     durationMin: (json['durationMin'] as num).toInt(),
     perceivedEffort: (json['perceivedEffort'] as num?)?.toInt(),
     completedSets: (json['completedSets'] as num).toInt(),
@@ -88,6 +94,73 @@ class WorkoutLog {
 
   EntryLog? entryFor(String exerciseId) =>
       entries.where((e) => e.exerciseId == exerciseId).firstOrNull;
+}
+
+DateTime? _date(Object? v) =>
+    v is String ? DateTime.tryParse(v)?.toLocal() : null;
+
+/// Sesiones y minutos de una semana (empieza el lunes).
+class WeekStat {
+  const WeekStat({
+    required this.start,
+    required this.sessions,
+    required this.minutes,
+  });
+
+  final DateTime start;
+  final int sessions;
+  final int minutes;
+
+  factory WeekStat.fromJson(Map<String, dynamic> json) => WeekStat(
+    start: DateTime.parse(json['start'] as String),
+    sessions: (json['sessions'] as num).toInt(),
+    minutes: (json['minutes'] as num).toInt(),
+  );
+}
+
+class WorkoutStats {
+  const WorkoutStats({
+    this.weeks = const [],
+    this.weekSessions = 0,
+    this.weekGoal,
+    this.monthSessions = 0,
+    this.monthMinutes = 0,
+    this.monthSets = 0,
+    this.totalSessions = 0,
+    this.totalMinutes = 0,
+  });
+
+  /// De la más antigua a la actual.
+  final List<WeekStat> weeks;
+  final int weekSessions;
+
+  /// Días por semana del perfil (null si no lo ha llenado).
+  final int? weekGoal;
+  final int monthSessions;
+  final int monthMinutes;
+  final int monthSets;
+  final int totalSessions;
+  final int totalMinutes;
+
+  factory WorkoutStats.fromJson(Map<String, dynamic> json) {
+    final week = json['thisWeek'] as Map<String, dynamic>? ?? const {};
+    final month = json['thisMonth'] as Map<String, dynamic>? ?? const {};
+    final total = json['total'] as Map<String, dynamic>? ?? const {};
+    int n(Map<String, dynamic> m, String k) => (m[k] as num?)?.toInt() ?? 0;
+    return WorkoutStats(
+      weeks: [
+        for (final w in (json['weeks'] as List? ?? const []))
+          WeekStat.fromJson(w as Map<String, dynamic>),
+      ],
+      weekSessions: n(week, 'sessions'),
+      weekGoal: (week['goal'] as num?)?.toInt(),
+      monthSessions: n(month, 'sessions'),
+      monthMinutes: n(month, 'minutes'),
+      monthSets: n(month, 'completedSets'),
+      totalSessions: n(total, 'sessions'),
+      totalMinutes: n(total, 'minutes'),
+    );
+  }
 }
 
 /// Serie en curso dentro del modo entrenamiento.

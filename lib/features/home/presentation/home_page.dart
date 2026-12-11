@@ -105,6 +105,7 @@ class HomePage extends ConsumerWidget {
 
   static const _clientFeatures = [
     _Feature(Icons.calendar_month_outlined, 'Mis rutinas', Routes.routines),
+    _Feature(Icons.insights_outlined, 'Mi progreso', Routes.progress),
     _Feature(Icons.fitness_center, 'Ejercicios', Routes.exercises),
     _Feature(Icons.card_membership_outlined, 'Membresía', Routes.membership),
     _Feature(Icons.qr_code_2, 'Mi QR de ingreso', Routes.myQr),

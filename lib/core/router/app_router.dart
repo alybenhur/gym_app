@@ -26,6 +26,7 @@ import '../../features/profile/presentation/profile_wizard_page.dart';
 import '../../features/routines/presentation/my_routines_page.dart';
 import '../../features/routines/presentation/routine_detail_page.dart';
 import '../../features/routines/presentation/routine_editor_page.dart';
+import '../../features/workout/presentation/progress_page.dart';
 import '../../features/workout/presentation/workout_page.dart';
 import '../../shared/widgets/client_backdrop.dart';
 
@@ -50,6 +51,7 @@ abstract final class Routes {
   static String editRoutine(String id) => '/routines/$id/edit';
   static String workout(String id) => '/routines/$id/workout';
   static const profile = '/profile';
+  static const progress = '/progress';
 
   /// Rutas solo para recepción y administración.
   static const staffOnly = [scan, todayCheckIns, payments, clients];
@@ -131,6 +133,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: Routes.progress,
+        builder: (_, _) => const ClientBackdrop(child: ProgressPage()),
       ),
       GoRoute(
         path: Routes.profile,

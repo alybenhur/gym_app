@@ -25,17 +25,34 @@ class WorkoutsRepository {
     return WorkoutLog.fromJson(res.data!);
   });
 
-  Future<List<WorkoutLog>> history({String? routineId, int limit = 20}) =>
-      _call(() async {
-        final res = await _dio.get<List<dynamic>>(
-          '/workouts',
-          queryParameters: {'limit': limit, 'routineId': ?routineId},
-        );
-        return [
-          for (final w in res.data!.cast<Map<String, dynamic>>())
-            WorkoutLog.fromJson(w),
-        ];
-      });
+  /// Historial, del más reciente al más antiguo. [before]: para la página
+  /// siguiente, la fecha de fin de la última sesión ya cargada.
+  Future<List<WorkoutLog>> history({
+    String? routineId,
+    int limit = 20,
+    DateTime? before,
+  }) => _call(() async {
+    final res = await _dio.get<List<dynamic>>(
+      '/workouts',
+      queryParameters: {
+        'limit': limit,
+        'routineId': ?routineId,
+        if (before != null) 'before': before.toUtc().toIso8601String(),
+      },
+    );
+    return [
+      for (final w in res.data!.cast<Map<String, dynamic>>())
+        WorkoutLog.fromJson(w),
+    ];
+  });
+
+  Future<WorkoutStats> stats({int weeks = 8}) => _call(() async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/workouts/stats',
+      queryParameters: {'weeks': weeks},
+    );
+    return WorkoutStats.fromJson(res.data!);
+  });
 
   Future<T> _call<T>(Future<T> Function() request) async {
     try {
