@@ -165,11 +165,15 @@ class RoutineSummary {
     required this.estimatedTotalMin,
     this.fitsTime = true,
     this.thumbnails = const [],
+    this.muscleGroups = const [],
   });
 
   final String id;
   final String name;
   final List<int> daysOfWeek;
+
+  /// Grupos musculares de la rutina, en orden.
+  final List<MuscleGroup> muscleGroups;
   final int exerciseCount;
   final int estimatedTotalMin;
   final bool fitsTime;
@@ -183,6 +187,9 @@ class RoutineSummary {
     estimatedTotalMin: (json['estimatedTotalMin'] as num).toInt(),
     fitsTime: json['fitsTime'] != false,
     thumbnails: _strings(json['thumbnails']),
+    muscleGroups: _strings(
+      json['muscleGroups'],
+    ).map(MuscleGroup.parse).whereType<MuscleGroup>().toList(),
   );
 }
 
@@ -273,4 +280,39 @@ class DraftItem {
     'exerciseId': exercise.id,
     if (!override.isEmpty) 'override': override.toJson(),
   };
+}
+
+/// Reordena para que los ejercicios de un mismo grupo muscular queden juntos.
+/// Los grupos van en el orden en que aparecen por primera vez y, dentro de
+/// cada grupo, se respeta el orden original. Los ejercicios sin grupo
+/// (retirados del catálogo) van al final.
+List<T> groupedByMuscle<T>(List<T> items, MuscleGroup? Function(T) groupOf) => [
+  for (final s in muscleSections(items, groupOf)) ...s.items,
+];
+
+/// Secciones por grupo muscular, en el orden de [groupedByMuscle].
+List<MuscleSection<T>> muscleSections<T>(
+  List<T> items,
+  MuscleGroup? Function(T) groupOf,
+) {
+  final order = <MuscleGroup?>[];
+  final byGroup = <MuscleGroup?, List<T>>{};
+  for (final item in items) {
+    final g = groupOf(item);
+    if (!byGroup.containsKey(g)) order.add(g);
+    (byGroup[g] ??= []).add(item);
+  }
+  // Sin grupo, siempre al final.
+  if (order.remove(null)) order.add(null);
+  return [for (final g in order) MuscleSection(g, byGroup[g]!)];
+}
+
+class MuscleSection<T> {
+  const MuscleSection(this.group, this.items);
+
+  /// null: ejercicios que ya no están en el catálogo.
+  final MuscleGroup? group;
+  final List<T> items;
+
+  String get label => group?.label ?? 'Otros';
 }

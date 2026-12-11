@@ -6,6 +6,7 @@ import 'package:gym_app/app.dart';
 import 'package:gym_app/core/network/api_exception.dart';
 import 'package:gym_app/features/auth/data/auth_repository.dart';
 import 'package:gym_app/features/auth/domain/app_user.dart';
+import 'package:gym_app/features/exercises/domain/exercise_models.dart';
 import 'package:gym_app/features/exercises/data/exercises_repository.dart';
 import 'package:gym_app/features/profile/domain/physical_profile.dart';
 import 'package:gym_app/features/routines/data/routines_repository.dart';
@@ -72,6 +73,9 @@ class FakeRoutinesRepository extends RoutinesRepository {
           daysOfWeek: r.daysOfWeek,
           exerciseCount: r.items.length,
           estimatedTotalMin: r.estimatedTotalMin,
+          muscleGroups: [
+            ...{for (final i in r.items) ?i.exercise?.group},
+          ],
         ),
     ];
   }
@@ -209,6 +213,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1. ${squat.name}'), findsOneWidget);
     expect(find.text('2. ${press.name}'), findsOneWidget);
+    // Los dos son de cuádriceps: una sola sección con su encabezado.
+    expect(find.byKey(const Key('section.QUADRICEPS')), findsOneWidget);
+    expect(find.text('2 ejercicios'), findsOneWidget);
     expect(find.text('3 × 8–12'), findsNWidgets(2));
     expect(find.text('≈ 13 min de 60 disponibles'), findsOneWidget);
 
@@ -271,6 +278,7 @@ void main() {
     await startApp(tester);
     await tap(tester, find.text('Mis rutinas'));
     expect(find.text('Torso'), findsOneWidget);
+    expect(find.text('Cuádriceps'), findsOneWidget);
     expect(find.text('1 ejercicio · ≈ 9 min'), findsOneWidget);
 
     await tap(tester, find.text('Torso'));
@@ -294,6 +302,46 @@ void main() {
     await tap(tester, find.text('Mis rutinas'));
     expect(find.textContaining('Tu membresía no está vigente'), findsOneWidget);
     expect(find.text('Ver mi membresía'), findsOneWidget);
+  });
+
+  test('agrupa por grupo muscular en el orden en que aparecen', () {
+    const chest = ExerciseSummary(
+      id: 'c',
+      name: 'Press',
+      group: MuscleGroup.chest,
+      difficulty: Difficulty.beginner,
+    );
+    const back = ExerciseSummary(
+      id: 'b',
+      name: 'Remo',
+      group: MuscleGroup.back,
+      difficulty: Difficulty.beginner,
+    );
+    const fly = ExerciseSummary(
+      id: 'f',
+      name: 'Aperturas',
+      group: MuscleGroup.chest,
+      difficulty: Difficulty.beginner,
+    );
+    final items = [chest, back, squat, fly, press];
+    expect(groupedByMuscle(items, (e) => e.group).map((e) => e.id), [
+      'c',
+      'f',
+      'b',
+      squat.id,
+      press.id,
+    ]);
+    final sections = muscleSections(items, (e) => e.group);
+    expect(sections.map((s) => s.label), ['Pecho', 'Espalda', 'Cuádriceps']);
+    expect(sections.map((s) => s.items.length), [2, 1, 2]);
+    // Sin grupo (ejercicio retirado), al final.
+    expect(
+      muscleSections<ExerciseSummary?>([
+        null,
+        chest,
+      ], (e) => e?.group).map((s) => s.label),
+      ['Pecho', 'Otros'],
+    );
   });
 
   test('textos de la prescripción', () {

@@ -203,7 +203,7 @@ void main() {
     await tester.tap(find.byKey(const Key('routine.start')));
     await step();
 
-    expect(find.text('EJERCICIO 1 DE 2'), findsOneWidget);
+    expect(find.text('CUÁDRICEPS · 1 DE 2'), findsOneWidget);
     expect(find.text(squat.name), findsOneWidget);
     // Precargado de la última vez: 10 reps y 40 kg en la serie 1.
     expect(
@@ -256,7 +256,7 @@ void main() {
     await step();
 
     // Ejercicio por tiempo: cuenta regresiva y se marca solo.
-    expect(find.text('EJERCICIO 2 DE 2'), findsOneWidget);
+    expect(find.text('CUÁDRICEPS · 2 DE 2'), findsOneWidget);
     await tester.tap(find.text('Iniciar'));
     await step(100);
     expect(find.byKey(const Key('workout.hold.1')), findsOneWidget);

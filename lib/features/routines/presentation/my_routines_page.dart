@@ -116,6 +116,16 @@ class _RoutineCard extends StatelessWidget {
                   children: [
                     Text(r.name, style: theme.textTheme.titleLarge),
                     const SizedBox(height: 6),
+                    if (r.muscleGroups.isNotEmpty) ...[
+                      Text(
+                        r.muscleGroups.map((g) => g.label).join(' · '),
+                        key: Key('routine.groups.${r.id}'),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.red,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     _DaysRow(r.daysOfWeek),
                     const SizedBox(height: 8),
                     Row(

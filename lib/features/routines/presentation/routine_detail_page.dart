@@ -206,10 +206,7 @@ class _RoutineDetailPageState extends ConsumerState<RoutineDetailPage> {
                               ),
                         ),
                         const SizedBox(height: 12),
-                        for (final (i, item) in r.items.indexed) ...[
-                          _ExerciseCard(index: i, item: item),
-                          const SizedBox(height: 10),
-                        ],
+                        ..._sections(r),
                       ],
                     ),
                   ),
@@ -218,6 +215,26 @@ class _RoutineDetailPageState extends ConsumerState<RoutineDetailPage> {
       ),
     );
   }
+}
+
+/// Ejercicios por grupo muscular, numerados en el orden en que se hacen.
+List<Widget> _sections(RoutineDetail r) {
+  var n = 0;
+  return [
+    for (final s in muscleSections(r.items, (i) => i.exercise?.group)) ...[
+      MuscleSectionHeader(
+        group: s.group,
+        count: s.items.length,
+        minutes:
+            (s.items.fold(0, (t, i) => t + i.prescription.estimatedSec) / 60)
+                .ceil(),
+      ),
+      for (final item in s.items) ...[
+        _ExerciseCard(index: n++, item: item),
+        const SizedBox(height: 10),
+      ],
+    ],
+  ];
 }
 
 class _Overview extends StatelessWidget {

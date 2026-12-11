@@ -76,15 +76,14 @@ class _RoutineEditorPageState extends ConsumerState<RoutineEditorPage> {
       _name.text = r.name;
       _notes.text = r.notes ?? '';
       _days.addAll(r.daysOfWeek);
-      _items = [
+      // Los ejercicios quedan agrupados por grupo muscular.
+      _items = groupedByMuscle([
         for (final i in r.items)
           if (i.exercise != null) DraftItem(i.exercise!, i.override),
-      ];
+      ], (d) => d.exercise.group);
+      final byId = {for (final i in r.items) i.exerciseId: i.prescription};
       _plan = RoutinePlan(
-        exercises: [
-          for (final i in r.items)
-            if (i.exercise != null) i.prescription,
-        ],
+        exercises: [for (final d in _items) byId[d.exercise.id]!],
         warmupMin: r.warmupMin,
         estimatedTotalMin: r.estimatedTotalMin,
         availableMin: r.availableMin,
@@ -100,8 +99,9 @@ class _RoutineEditorPageState extends ConsumerState<RoutineEditorPage> {
     }
   }
 
+  /// Cambia la lista (siempre agrupada por grupo muscular) y recalcula.
   void _setItems(List<DraftItem> items) {
-    setState(() => _items = items);
+    setState(() => _items = groupedByMuscle(items, (d) => d.exercise.group));
     _schedulePreview();
   }
 
@@ -260,6 +260,18 @@ class _RoutineEditorPageState extends ConsumerState<RoutineEditorPage> {
                 itemBuilder: (context, i) => _ItemTile(
                   key: ValueKey(_items[i].exercise.id),
                   index: i,
+                  // El primero de cada grupo muscular lleva el encabezado.
+                  sectionCount:
+                      i == 0 ||
+                          _items[i - 1].exercise.group !=
+                              _items[i].exercise.group
+                      ? _items
+                            .where(
+                              (d) =>
+                                  d.exercise.group == _items[i].exercise.group,
+                            )
+                            .length
+                      : null,
                   item: _items[i],
                   plan: _calculating ? null : _planFor(i),
                   onAdjust: () => _adjust(i),
@@ -460,8 +472,11 @@ class _ItemTile extends StatelessWidget {
     required this.plan,
     required this.onAdjust,
     required this.onRemove,
+    this.sectionCount,
   });
 
+  /// Si no es null, este ejercicio abre su grupo muscular (cuántos tiene).
+  final int? sectionCount;
   final int index;
   final DraftItem item;
   final ItemPrescription? plan;
@@ -473,7 +488,7 @@ class _ItemTile extends StatelessWidget {
     final theme = Theme.of(context);
     final e = item.exercise;
     final p = plan;
-    return Padding(
+    final card = Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
         clipBehavior: Clip.antiAlias,
@@ -543,6 +558,15 @@ class _ItemTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final count = sectionCount;
+    if (count == null) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MuscleSectionHeader(group: e.group, count: count),
+        card,
+      ],
     );
   }
 }

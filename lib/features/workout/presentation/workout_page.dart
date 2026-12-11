@@ -424,7 +424,8 @@ class _ExerciseStep extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         Text(
-          'EJERCICIO ${index + 1} DE $count',
+          '${e.group?.label.toUpperCase() ?? 'EJERCICIO'} · '
+          '${index + 1} DE $count',
           style: theme.textTheme.labelLarge?.copyWith(
             color: AppColors.red,
             letterSpacing: 1.2,

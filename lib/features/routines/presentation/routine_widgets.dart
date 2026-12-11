@@ -38,6 +38,67 @@ class ExerciseThumb extends StatelessWidget {
   }
 }
 
+/// Encabezado de una sección de la rutina: "PECHO · 2 ejercicios".
+class MuscleSectionHeader extends StatelessWidget {
+  const MuscleSectionHeader({
+    super.key,
+    required this.group,
+    required this.count,
+    this.minutes,
+  });
+
+  final MuscleGroup? group;
+  final int count;
+
+  /// Tiempo estimado de la sección (opcional).
+  final int? minutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final details = [
+      '$count ${count == 1 ? 'ejercicio' : 'ejercicios'}',
+      if (minutes != null) '≈ $minutes min',
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: AppColors.red.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              group?.icon ?? Icons.help_outline,
+              size: 18,
+              color: AppColors.red,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            (group?.label ?? 'Otros').toUpperCase(),
+            key: Key('section.${group?.code ?? 'OTROS'}'),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontSize: 18,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              details,
+              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Avisos del motor (lesión, alto impacto) en naranja.
 class WarningLines extends StatelessWidget {
   const WarningLines(this.warnings, {super.key});

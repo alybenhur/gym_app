@@ -232,7 +232,8 @@ class WorkoutSession {
     WorkoutLog? last,
     DateTime now,
   ) => WorkoutSession(routine, [
-    for (final i in routine.items)
+    // Mismo orden que el detalle: agrupado por grupo muscular.
+    for (final i in groupedByMuscle(routine.items, (i) => i.exercise?.group))
       if (i.exercise != null && !i.prescription.blocked)
         ExerciseDraft.fromRoutine(i, last?.entryFor(i.exerciseId)),
   ], now);
