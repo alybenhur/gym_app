@@ -316,3 +316,160 @@ class MuscleSection<T> {
 
   String get label => group?.label ?? 'Otros';
 }
+
+/// Un día de una plantilla (resumen).
+class TemplateDay {
+  const TemplateDay({
+    required this.name,
+    required this.daysOfWeek,
+    required this.focus,
+  });
+
+  final String name;
+  final List<int> daysOfWeek;
+  final String focus;
+
+  factory TemplateDay.fromJson(Map<String, dynamic> json) => TemplateDay(
+    name: json['name'] as String,
+    daysOfWeek: _ints(json['daysOfWeek']),
+    focus: json['focus'] as String? ?? '',
+  );
+}
+
+/// Rutina predefinida basada en la evidencia.
+class RoutineTemplate {
+  const RoutineTemplate({
+    required this.slug,
+    required this.name,
+    required this.daysPerWeek,
+    required this.description,
+    this.days = const [],
+    this.recommended = false,
+  });
+
+  final String slug;
+  final String name;
+  final int daysPerWeek;
+  final String description;
+  final List<TemplateDay> days;
+
+  /// Coincide con los días por semana del perfil del cliente.
+  final bool recommended;
+
+  factory RoutineTemplate.fromJson(Map<String, dynamic> json) =>
+      RoutineTemplate(
+        slug: json['slug'] as String,
+        name: json['name'] as String,
+        daysPerWeek: (json['daysPerWeek'] as num).toInt(),
+        description: json['description'] as String? ?? '',
+        days: [
+          for (final d in (json['days'] as List? ?? const []))
+            TemplateDay.fromJson(d as Map<String, dynamic>),
+        ],
+        recommended: json['recommended'] == true,
+      );
+}
+
+/// Una rutina de la plantilla ya calculada para el cliente.
+class TemplateRoutine {
+  const TemplateRoutine({
+    required this.name,
+    required this.daysOfWeek,
+    required this.focus,
+    required this.exercises,
+    required this.plan,
+    this.skipped = const [],
+  });
+
+  final String name;
+  final List<int> daysOfWeek;
+  final String focus;
+  final List<ExerciseSummary> exercises;
+
+  /// Prescripción, en el mismo orden que [exercises].
+  final RoutinePlan plan;
+
+  /// Ejercicios que se omitieron por lesiones.
+  final List<String> skipped;
+
+  factory TemplateRoutine.fromJson(Map<String, dynamic> json) =>
+      TemplateRoutine(
+        name: json['name'] as String,
+        daysOfWeek: _ints(json['daysOfWeek']),
+        focus: json['focus'] as String? ?? '',
+        exercises: [
+          for (final e in (json['exercises'] as List? ?? const []))
+            ExerciseSummary.fromJson(e as Map<String, dynamic>),
+        ],
+        plan: RoutinePlan.fromJson(json['plan'] as Map<String, dynamic>),
+        skipped: _strings(json['skipped']),
+      );
+}
+
+enum VolumeStatus { low, ok, high, na }
+
+/// Series efectivas por semana de un grupo muscular.
+class WeeklyVolume {
+  const WeeklyVolume({
+    required this.group,
+    required this.sets,
+    required this.status,
+  });
+
+  final MuscleGroup? group;
+  final double sets;
+  final VolumeStatus status;
+
+  factory WeeklyVolume.fromJson(Map<String, dynamic> json) => WeeklyVolume(
+    group: MuscleGroup.parse(json['group']),
+    sets: (json['sets'] as num).toDouble(),
+    status: switch (json['status']) {
+      'LOW' => VolumeStatus.low,
+      'HIGH' => VolumeStatus.high,
+      'NA' => VolumeStatus.na,
+      _ => VolumeStatus.ok,
+    },
+  );
+}
+
+/// La plantilla completa calculada para el cliente.
+class TemplatePreview {
+  const TemplatePreview({
+    required this.template,
+    required this.routines,
+    required this.weeklyVolume,
+    required this.volumeMin,
+    required this.volumeMax,
+  });
+
+  final RoutineTemplate template;
+  final List<TemplateRoutine> routines;
+  final List<WeeklyVolume> weeklyVolume;
+  final int volumeMin;
+  final int volumeMax;
+
+  factory TemplatePreview.fromJson(Map<String, dynamic> json) {
+    final range = _ints(json['volumeRange']);
+    return TemplatePreview(
+      template: RoutineTemplate.fromJson(json),
+      routines: [
+        for (final r in (json['routines'] as List? ?? const []))
+          TemplateRoutine.fromJson(r as Map<String, dynamic>),
+      ],
+      weeklyVolume: [
+        for (final v in (json['weeklyVolume'] as List? ?? const []))
+          WeeklyVolume.fromJson(v as Map<String, dynamic>),
+      ],
+      volumeMin: range.isNotEmpty ? range[0] : 10,
+      volumeMax: range.length > 1 ? range[1] : 20,
+    );
+  }
+}
+
+/// "12 series" · "7,5 series"
+String setsText(double sets) {
+  final n = sets == sets.roundToDouble()
+      ? sets.toInt().toString()
+      : sets.toStringAsFixed(1).replaceAll('.', ',');
+  return '$n ${sets == 1 ? 'serie' : 'series'}';
+}

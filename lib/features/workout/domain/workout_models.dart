@@ -252,3 +252,82 @@ class WorkoutSession {
     'entries': exercises.map((e) => e.toLog().toJson()).toList(),
   };
 }
+
+/// Mejor 1RM estimado de una semana en un ejercicio.
+class StrengthPoint {
+  const StrengthPoint({
+    required this.week,
+    required this.e1rmKg,
+    required this.weightKg,
+    required this.reps,
+  });
+
+  /// Lunes de la semana.
+  final DateTime week;
+  final double e1rmKg;
+
+  /// La serie que dio ese valor.
+  final double weightKg;
+  final int reps;
+
+  factory StrengthPoint.fromJson(Map<String, dynamic> json) {
+    final d = (json['week'] as String).split('-').map(int.parse).toList();
+    return StrengthPoint(
+      week: DateTime(d[0], d[1], d[2]),
+      e1rmKg: (json['e1rmKg'] as num).toDouble(),
+      weightKg: (json['weightKg'] as num).toDouble(),
+      reps: (json['reps'] as num).toInt(),
+    );
+  }
+}
+
+class ExerciseStrength {
+  const ExerciseStrength({
+    required this.exerciseId,
+    required this.name,
+    this.thumbnailUrl,
+    required this.sessions,
+    required this.points,
+    this.changePct,
+  });
+
+  final String exerciseId;
+  final String name;
+  final String? thumbnailUrl;
+  final int sessions;
+  final List<StrengthPoint> points;
+
+  /// Cambio entre la primera y la última semana con datos, en %.
+  final double? changePct;
+
+  /// Cambios menores a este porcentaje se muestran como "estable".
+  static const stablePct = 2.5;
+
+  factory ExerciseStrength.fromJson(Map<String, dynamic> json) =>
+      ExerciseStrength(
+        exerciseId: json['exerciseId'] as String,
+        name: json['name'] as String,
+        thumbnailUrl: json['thumbnailUrl'] as String?,
+        sessions: (json['sessions'] as num).toInt(),
+        points: [
+          for (final p in (json['points'] as List? ?? const []))
+            StrengthPoint.fromJson(p as Map<String, dynamic>),
+        ],
+        changePct: (json['changePct'] as num?)?.toDouble(),
+      );
+}
+
+class StrengthReport {
+  const StrengthReport({required this.maxReps, required this.exercises});
+
+  final int maxReps;
+  final List<ExerciseStrength> exercises;
+
+  factory StrengthReport.fromJson(Map<String, dynamic> json) => StrengthReport(
+    maxReps: (json['maxReps'] as num?)?.toInt() ?? 10,
+    exercises: [
+      for (final e in (json['exercises'] as List? ?? const []))
+        ExerciseStrength.fromJson(e as Map<String, dynamic>),
+    ],
+  );
+}

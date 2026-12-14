@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../cycles/presentation/cycles_view.dart';
+import '../../measurements/presentation/measurements_view.dart';
 import '../data/workouts_repository.dart';
 import '../domain/workout_models.dart';
+import 'strength_view.dart';
 
 const _months = [
   'ene',
@@ -37,9 +40,13 @@ String minutesText(int m) => m >= 60
     ? '${m ~/ 60} h ${(m % 60).toString().padLeft(2, '0')} min'
     : '$m min';
 
-/// Mi progreso: constancia por semana, resumen del mes e historial.
+/// Mi progreso: constancia por semana e historial, medidas corporales y
+/// fuerza estimada por ejercicio.
 class ProgressPage extends ConsumerStatefulWidget {
-  const ProgressPage({super.key});
+  const ProgressPage({super.key, this.initialTab = 0});
+
+  /// 0: constancia, 1: medidas, 2: fuerza, 3: ciclos.
+  final int initialTab;
 
   static const pageSize = 20;
 
@@ -108,66 +115,91 @@ class _ProgressPageState extends ConsumerState<ProgressPage> {
   @override
   Widget build(BuildContext context) {
     final stats = _stats;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mi progreso')),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: stats == null
-                ? Center(
-                    child: _error == null
-                        ? const CircularProgressIndicator()
-                        : _ErrorView(_error!, onRetry: _load),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                      children: [
-                        _WeekCard(stats),
-                        const SizedBox(height: 12),
-                        _MonthRow(stats),
-                        const SizedBox(height: 12),
-                        _WeeksChart(stats),
-                        const SizedBox(height: 24),
-                        Text(
-                          'HISTORIAL',
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                color: AppColors.grey,
-                                fontSize: 18,
-                                letterSpacing: 1.2,
-                              ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (_history.isEmpty)
-                          const _NoSessions()
-                        else ...[
-                          for (final w in _history) _SessionTile(w),
-                          if (_hasMore)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: OutlinedButton(
-                                onPressed: _loadingMore ? null : _loadMore,
-                                child: Text(
-                                  _loadingMore ? 'Cargando…' : 'Ver más',
-                                ),
-                              ),
-                            ),
-                        ],
-                      ],
-                    ),
-                  ),
+    Widget constrained(Widget child) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: child,
+      ),
+    );
+    return DefaultTabController(
+      length: 4,
+      initialIndex: widget.initialTab,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Mi progreso'),
+          bottom: const TabBar(
+            // Cuatro pestañas fijas: caben en un celular con poco margen.
+            labelPadding: EdgeInsets.symmetric(horizontal: 4),
+            tabs: [
+              Tab(text: 'Constancia'),
+              Tab(text: 'Medidas'),
+              Tab(text: 'Fuerza'),
+              Tab(text: 'Ciclos'),
+            ],
+          ),
+        ),
+        body: SafeArea(
+          child: TabBarView(
+            children: [
+              constrained(_constancy(stats)),
+              constrained(const MeasurementsView()),
+              constrained(const StrengthView()),
+              constrained(const CyclesView()),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _constancy(WorkoutStats? stats) {
+    return stats == null
+        ? Center(
+            child: _error == null
+                ? const CircularProgressIndicator()
+                : ProgressErrorView(_error!, onRetry: _load),
+          )
+        : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              children: [
+                _WeekCard(stats),
+                const SizedBox(height: 12),
+                _MonthRow(stats),
+                const SizedBox(height: 12),
+                _WeeksChart(stats),
+                const SizedBox(height: 24),
+                Text(
+                  'HISTORIAL',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: AppColors.grey,
+                    fontSize: 18,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (_history.isEmpty)
+                  const _NoSessions()
+                else ...[
+                  for (final w in _history) _SessionTile(w),
+                  if (_hasMore)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: OutlinedButton(
+                        onPressed: _loadingMore ? null : _loadMore,
+                        child: Text(_loadingMore ? 'Cargando…' : 'Ver más'),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          );
+  }
 }
 
-class _ErrorView extends StatelessWidget {
-  const _ErrorView(this.error, {required this.onRetry});
+class ProgressErrorView extends StatelessWidget {
+  const ProgressErrorView(this.error, {super.key, required this.onRetry});
   final ApiException error;
   final VoidCallback onRetry;
 

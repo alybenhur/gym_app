@@ -80,6 +80,31 @@ class RoutinesRepository {
     await _dio.delete<void>('/routines/$id');
   });
 
+  /// Rutinas predefinidas; la recomendada para el cliente va primero.
+  Future<List<RoutineTemplate>> templates() => _call(() async {
+    final res = await _dio.get<List<dynamic>>('/routine-templates');
+    return [
+      for (final t in res.data!.cast<Map<String, dynamic>>())
+        RoutineTemplate.fromJson(t),
+    ];
+  });
+
+  /// La plantilla calculada con el perfil del cliente (sin guardar).
+  Future<TemplatePreview> templatePreview(String slug) => _call(() async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/routine-templates/$slug',
+    );
+    return TemplatePreview.fromJson(res.data!);
+  });
+
+  /// Crea una rutina por cada día de la plantilla; devuelve sus ids.
+  Future<List<String>> applyTemplate(String slug) => _call(() async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/routine-templates/$slug/apply',
+    );
+    return (res.data!['ids'] as List).cast<String>();
+  });
+
   Future<T> _call<T>(Future<T> Function() request) async {
     try {
       return await request();

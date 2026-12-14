@@ -311,6 +311,22 @@ class _ClientDetailPageState extends ConsumerState<ClientDetailPage> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      key: const Key('client.measurements'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        foregroundColor: AppColors.white,
+                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => context.push(
+                              Routes.clientMeasurements(user.id),
+                              extra: user.firstName,
+                            ),
+                      icon: const Icon(Icons.straighten),
+                      label: const Text('Registrar medidas'),
+                    ),
                   ],
                   if (isAdmin && !isSelf) ...[
                     const SizedBox(height: 24),

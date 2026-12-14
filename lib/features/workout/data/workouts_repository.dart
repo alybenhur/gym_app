@@ -54,6 +54,15 @@ class WorkoutsRepository {
     return WorkoutStats.fromJson(res.data!);
   });
 
+  /// Fuerza estimada (1RM) por ejercicio y semana.
+  Future<StrengthReport> strength({int weeks = 12}) => _call(() async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/workouts/strength',
+      queryParameters: {'weeks': weeks},
+    );
+    return StrengthReport.fromJson(res.data!);
+  });
+
   Future<T> _call<T>(Future<T> Function() request) async {
     try {
       return await request();

@@ -52,6 +52,8 @@ class MyRoutinesPage extends ConsumerWidget {
                     ? [const _CompleteProfile()]
                     : [
                         _ProfileSummary(profile),
+                        const SizedBox(height: 12),
+                        const _TemplatesBanner(),
                         const SizedBox(height: 20),
                         ...routines.when(
                           loading: () => const [
@@ -371,6 +373,50 @@ class _ProfileSummary extends StatelessWidget {
   }
 }
 
+/// Acceso a las rutinas recomendadas (plantillas).
+class _TemplatesBanner extends StatelessWidget {
+  const _TemplatesBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      key: const Key('routines.templates'),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(Routes.routineTemplates),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Icon(Icons.auto_awesome, color: AppColors.green),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Rutinas recomendadas',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    Text(
+                      'Planes basados en la evidencia, adaptados a tu perfil.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NoRoutinesYet extends StatelessWidget {
   const _NoRoutinesYet();
 
@@ -391,8 +437,9 @@ class _NoRoutinesYet extends StatelessWidget {
             Text('Arma tu primera rutina', style: theme.textTheme.titleLarge),
             const SizedBox(height: 6),
             Text(
-              'Elige ejercicios del catálogo y calculamos tus series, '
-              'repeticiones y descansos según tu perfil.',
+              'Usa una de las rutinas recomendadas o elige ejercicios del '
+              'catálogo; calculamos tus series, repeticiones y descansos '
+              'según tu perfil.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

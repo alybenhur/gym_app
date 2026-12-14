@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/cycles/presentation/cycle_detail_page.dart';
+import '../../features/cycles/presentation/new_cycle_page.dart';
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/domain/app_user.dart';
 import '../../features/auth/presentation/login_page.dart';
@@ -25,7 +27,10 @@ import '../../features/payments/presentation/plans_admin_page.dart';
 import '../../features/profile/presentation/profile_wizard_page.dart';
 import '../../features/routines/presentation/my_routines_page.dart';
 import '../../features/routines/presentation/routine_detail_page.dart';
+import '../../features/routines/presentation/templates/template_preview_page.dart';
+import '../../features/routines/presentation/templates/templates_page.dart';
 import '../../features/routines/presentation/routine_editor_page.dart';
+import '../../features/measurements/presentation/measurement_form_page.dart';
 import '../../features/workout/presentation/progress_page.dart';
 import '../../features/workout/presentation/workout_page.dart';
 import '../../shared/widgets/client_backdrop.dart';
@@ -47,11 +52,17 @@ abstract final class Routes {
   static const exercises = '/exercises';
   static const routines = '/routines';
   static const newRoutine = '/routines/new';
+  static const routineTemplates = '/routines/templates';
+  static String routineTemplate(String slug) => '/routines/templates/$slug';
   static String routine(String id) => '/routines/$id';
   static String editRoutine(String id) => '/routines/$id/edit';
   static String workout(String id) => '/routines/$id/workout';
   static const profile = '/profile';
   static const progress = '/progress';
+  static const newMeasurement = '/progress/measurements/new';
+  static const newCycle = '/progress/cycles/new';
+  static String cycle(String id) => '/progress/cycles/$id';
+  static String clientMeasurements(String id) => '/clients/$id/measurements';
 
   /// Rutas solo para recepción y administración.
   static const staffOnly = [scan, todayCheckIns, payments, clients];
@@ -105,10 +116,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.routines,
         builder: (_, _) => const ClientBackdrop(child: MyRoutinesPage()),
         routes: [
-          // "new" va antes de ":id" para que no se tome como un id.
+          // "new" y "templates" van antes de ":id" para que no se tomen
+          // como un id.
           GoRoute(
             path: 'new',
             builder: (_, _) => const ClientBackdrop(child: RoutineEditorPage()),
+          ),
+          GoRoute(
+            path: 'templates',
+            builder: (_, _) => const ClientBackdrop(child: TemplatesPage()),
+            routes: [
+              GoRoute(
+                path: ':slug',
+                builder: (_, state) => ClientBackdrop(
+                  child: TemplatePreviewPage(
+                    slug: state.pathParameters['slug']!,
+                  ),
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: ':id',
@@ -136,7 +162,30 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.progress,
-        builder: (_, _) => const ClientBackdrop(child: ProgressPage()),
+        builder: (_, state) => ClientBackdrop(
+          child: ProgressPage(
+            initialTab:
+                int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
+          ),
+        ),
+        routes: [
+          GoRoute(
+            path: 'measurements/new',
+            builder: (_, _) =>
+                const ClientBackdrop(child: MeasurementFormPage()),
+          ),
+          // "new" va antes de ":id" para que no se tome como un id.
+          GoRoute(
+            path: 'cycles/new',
+            builder: (_, _) => const ClientBackdrop(child: NewCyclePage()),
+          ),
+          GoRoute(
+            path: 'cycles/:id',
+            builder: (_, state) => ClientBackdrop(
+              child: CycleDetailPage(cycleId: state.pathParameters['id']!),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: Routes.profile,
@@ -181,6 +230,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: ':id',
             builder: (_, state) =>
                 ClientDetailPage(userId: state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'measurements',
+                builder: (_, state) => MeasurementFormPage(
+                  clientId: state.pathParameters['id'],
+                  clientName: state.extra as String?,
+                ),
+              ),
+            ],
           ),
         ],
       ),

@@ -143,7 +143,13 @@ void main() {
     await openProgress(tester);
 
     final more = find.text('Ver más');
-    await tester.scrollUntilVisible(more, 300);
+    // La lista vertical de la pestaña (las pestañas también se desplazan).
+    final list = find
+        .byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        )
+        .first;
+    await tester.scrollUntilVisible(more, 300, scrollable: list);
     await tester.pumpAndSettle();
     await tester.ensureVisible(more);
     await tester.pumpAndSettle();
